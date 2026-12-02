@@ -18,7 +18,8 @@ namespace BookStore.Api.Repositories
         int pageSize = 10)
         {
             // 1. Khởi tạo câu truy vấn dạng IQueryable (chưa chạy xuống DB)
-            var query = _context.Books.AsQueryable();
+            // <-- EF Core sẽ tự động JOIN sang bảng Categories!
+            var query = _context.Books.Include(b=>b.Category).AsQueryable();
 
             // 2. Áp dụng các điều kiện tìm kiếm nếu có
             if (!string.IsNullOrEmpty(search))
@@ -46,7 +47,7 @@ namespace BookStore.Api.Repositories
 
         public async Task<Book?> GetByIdAsync(int id)
         {
-            return await _context.Books.FindAsync(id);
+            return await _context.Books.Include(b=>b.Category).FirstOrDefaultAsync(b => b.Id == id);
         }
         public async Task<Book> AddAsync(Book book)
         {

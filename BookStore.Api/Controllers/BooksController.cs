@@ -11,11 +11,11 @@ public class BooksController : ControllerBase
 {
     // BÂY GIỜ CHÚNG TA CHỈ GIAO TIẾP QUA INTERFACE NÀY!
     private readonly IBookRepository _bookRepo;
-
-    // Dependency Injection: Hệ thống sẽ tự động bơm BookRepository vào đây
-    public BooksController(IBookRepository bookRepo)
+    private readonly ICategoryRepository _categoryRepo;
+    public BooksController(IBookRepository bookRepo, ICategoryRepository categoryRepo)
     {
         _bookRepo = bookRepo;
+        _categoryRepo = categoryRepo;
     }
 
     // 2. LẤY TẤT CẢ SÁCH
@@ -30,7 +30,9 @@ public class BooksController : ControllerBase
             Id = book.Id,
             Title = book.Title,
             Author = book.Author,
-            Price = book.Price
+            Price = book.Price,
+            CategoryId = book.CategoryId,       // <-- Thêm dòng này
+            CategoryName = book.Category?.Name
         });
         return Ok(booksDtos);
     }
@@ -51,7 +53,9 @@ public class BooksController : ControllerBase
             Id = book.Id,
             Title = book.Title,
             Author = book.Author,
-            Price = book.Price
+            Price = book.Price,
+            CategoryId = book.CategoryId,
+            CategoryName = book.Category?.Name
         };
 
         return Ok(bookDto);
@@ -70,7 +74,11 @@ public class BooksController : ControllerBase
             Price = bookDto.Price
         };
 
-
+        // Kiểm tra nếu người dùng có truyền CategoryId thì nó phải tồn tại trong DB
+        if (bookDto.CategoryId.HasValue && !await _categoryRepo.ExistsAsync(bookDto.CategoryId.Value))
+        {
+            return BadRequest($"Thể loại có Id = {bookDto.CategoryId} không tồn tại!");
+        }
 
         // Giao việc lưu sách cho Repository lo liệu
 
@@ -97,13 +105,21 @@ public class BooksController : ControllerBase
         {
             return NotFound($"Không tìm thấy cuốn sách có Id = {id} để cập nhật!"); // 404
         }
+
+        if (bookDto.CategoryId.HasValue && !await _categoryRepo.ExistsAsync(bookDto.CategoryId.Value))
+        {
+            return BadRequest($"Thể loại có Id = {bookDto.CategoryId} không tồn tại!");
+        }
+
         exsitingBook.Title = bookDto.Title;
         exsitingBook.Author = bookDto.Author;
         exsitingBook.Price = bookDto.Price;
+        exsitingBook.CategoryId = bookDto.CategoryId;
 
         await _bookRepo.UpdateAsync(exsitingBook);
         return NoContent();
     }
+
 
     // 6. XÓA SÁCH: DELETE api/books/{id}
     [HttpDelete("{id}")]

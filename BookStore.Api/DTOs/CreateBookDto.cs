@@ -13,5 +13,7 @@ namespace BookStore.Api.DTOs
         [Required(ErrorMessage = "Giá sách là bắt buộc!")]
         [Range(0, double.MaxValue, ErrorMessage = "Giá sách không được là số âm!")]
         public decimal Price { get; set; }
+
+        public int? CategoryId { get; set; }
     }
 }
